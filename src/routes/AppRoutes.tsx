@@ -121,6 +121,7 @@ import { SuperAdminFinancialOverridesPage } from '../pages/super-admin/SuperAdmi
 import { SuperAdminReportsPage } from '../pages/super-admin/SuperAdminReportsPage';
 import { SuperAdminRolesPage } from '../pages/super-admin/SuperAdminRolesPage';
 import { SuperAdminAuditLogsPage } from '../pages/super-admin/SuperAdminAuditLogsPage';
+import { SuperAdminAccountSettingsPage } from '../pages/super-admin/SuperAdminAccountSettingsPage';
 import { AdminAccountSecurityPage } from '../pages/admin/AdminAccountSecurityPage';
 import { MessagesPage } from '../pages/common/MessagesPage';
 
@@ -292,7 +293,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="roles-permissions" element={<SuperAdminRolesPage />} />
         <Route path="roles" element={<Navigate to="/super-admin/roles-permissions" replace />} />
         <Route path="audit-logs" element={<SuperAdminAuditLogsPage />} />
-        <Route path="security" element={<AdminAccountSecurityPage />} />
+        <Route path="security" element={<SuperAdminAccountSettingsPage />} />
+        <Route path="account-settings" element={<SuperAdminAccountSettingsPage />} />
         <Route path="messages" element={<MessagesPage mode="staff" />} />
         <Route path="website-cms" element={<AdminWebsiteCMSPage />} />
         <Route index element={<Navigate to="/super-admin/dashboard" replace />} />
