@@ -13,6 +13,13 @@ import type {
   SystemConfigStatus,
   GlobalRole,
   SuperAdminDashboardStats,
+  SuperAdminAccountProfile,
+  UpdateSuperAdminProfilePayload,
+  ChangeSuperAdminPasswordPayload,
+  RequestEmailChangePayload,
+  VerifyEmailChangePayload,
+  InitiateSuperAdminTransferPayload,
+  CompleteSuperAdminTransferPayload,
 } from '../types';
 
 /**
@@ -422,7 +429,7 @@ export const superAdminService = {
 
   async createAdmin(
     superAdmin: { id: string; name: string },
-    data: { name: string; email: string; mobile: string; department: string; permissions?: string[] }
+    data: { name: string; email: string; mobile: string; department: string; permissions?: string[]; instituteId?: string }
   ): Promise<ApiResponse<AdminProfile & { temporaryPassword?: string }>> {
     if (USE_DEV_MOCKS) {
       await sleep(300);
@@ -464,12 +471,53 @@ export const superAdminService = {
 
     try {
       // Permissions are not sent: there is no persisted permission model yet.
-      const { name, email, mobile, department } = data;
-      const res = await apiClient.post('/super-admin/admins', { name, email, mobile, department });
+      const { name, email, mobile, department, instituteId } = data;
+      const res = await apiClient.post('/super-admin/admins', { name, email, mobile, department, instituteId });
       return { success: true, data: res.data?.data, message: res.data?.message || 'Admin account created successfully.' };
     } catch (err: any) {
       const message = err?.response?.data?.message || err?.message || 'Failed to create admin account.';
       return { success: false, data: null as any, error: message };
+    }
+  },
+
+  async getInstitutes(): Promise<ApiResponse<Array<{ id: string; code: string; name: string; isActive: boolean }>>> {
+    try {
+      const res = await apiClient.get('/super-admin/institutes');
+      const items = res.data?.data?.items ?? res.data?.data ?? [];
+      return { success: true, data: Array.isArray(items) ? items : [] };
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || 'Failed to fetch institutes.';
+      return { success: false, data: [{ id: '1', code: 'NXA001', name: 'Nexelvoria Academy', isActive: true }], error: message };
+    }
+  },
+
+  async createInstitute(data: { code: string; name: string; email?: string; mobileNumber?: string; address?: string }): Promise<ApiResponse<any>> {
+    try {
+      const res = await apiClient.post('/super-admin/institutes', data);
+      return { success: true, data: res.data?.data, message: res.data?.message || 'Institute created successfully.' };
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || 'Failed to create institute.';
+      return { success: false, data: null, error: message };
+    }
+  },
+
+  async updateInstitute(id: string, data: { name?: string; email?: string; mobileNumber?: string; address?: string }): Promise<ApiResponse<any>> {
+    try {
+      const res = await apiClient.put(`/super-admin/institutes/${id}`, data);
+      return { success: true, data: res.data?.data, message: res.data?.message || 'Institute updated successfully.' };
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || 'Failed to update institute.';
+      return { success: false, data: null, error: message };
+    }
+  },
+
+  async setInstituteStatus(id: string, isActive: boolean): Promise<ApiResponse<any>> {
+    try {
+      const res = await apiClient.patch(`/super-admin/institutes/${id}/status`, { isActive });
+      return { success: true, data: res.data?.data, message: res.data?.message || 'Institute status updated successfully.' };
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || 'Failed to update institute status.';
+      return { success: false, data: null, error: message };
     }
   },
 
@@ -1002,5 +1050,71 @@ export const superAdminService = {
       userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'Nexelvoria-Console/2.0',
     };
     setStorageItem(STORAGE_KEYS.AUDIT_LOGS, [newEntry, ...current]);
+  },
+
+  /**
+   * 8. Super Admin Account & Ownership Transfer
+   */
+  async getAccountProfile(): Promise<ApiResponse<SuperAdminAccountProfile>> {
+    try {
+      const res = await apiClient.get('/super-admin/account');
+      return { success: true, data: res.data?.data };
+    } catch (err: any) {
+      return { success: false, data: {} as SuperAdminAccountProfile, error: decisionErrorMessage(err, 'Failed to fetch account profile.') };
+    }
+  },
+
+  async updateAccountProfile(payload: UpdateSuperAdminProfilePayload): Promise<ApiResponse<SuperAdminAccountProfile>> {
+    try {
+      const res = await apiClient.put('/super-admin/account/profile', payload);
+      return { success: true, data: res.data?.data, message: res.data?.message };
+    } catch (err: any) {
+      return { success: false, data: {} as SuperAdminAccountProfile, error: decisionErrorMessage(err, 'Failed to update account profile.') };
+    }
+  },
+
+  async changePassword(payload: ChangeSuperAdminPasswordPayload): Promise<ApiResponse<{ success: boolean; message: string }>> {
+    try {
+      const res = await apiClient.post('/super-admin/account/change-password', payload);
+      return { success: true, data: res.data?.data, message: res.data?.message || 'Password updated successfully.' };
+    } catch (err: any) {
+      return { success: false, data: { success: false, message: '' }, error: decisionErrorMessage(err, 'Failed to change password.') };
+    }
+  },
+
+  async requestEmailChange(payload: RequestEmailChangePayload): Promise<ApiResponse<{ accepted: boolean; message: string; newEmail: string }>> {
+    try {
+      const res = await apiClient.post('/super-admin/account/request-email-change', payload);
+      return { success: true, data: res.data?.data, message: res.data?.message };
+    } catch (err: any) {
+      return { success: false, data: { accepted: false, message: '', newEmail: '' }, error: decisionErrorMessage(err, 'Failed to request email change.') };
+    }
+  },
+
+  async verifyEmailChange(payload: VerifyEmailChangePayload): Promise<ApiResponse<SuperAdminAccountProfile>> {
+    try {
+      const res = await apiClient.post('/super-admin/account/verify-email-change', payload);
+      return { success: true, data: res.data?.data, message: res.data?.message };
+    } catch (err: any) {
+      return { success: false, data: {} as SuperAdminAccountProfile, error: decisionErrorMessage(err, 'Failed to verify email change.') };
+    }
+  },
+
+  async initiateOwnershipTransfer(payload: InitiateSuperAdminTransferPayload): Promise<ApiResponse<{ accepted: boolean; message: string; newOwnerEmail: string }>> {
+    try {
+      const res = await apiClient.post('/super-admin/account/transfer/initiate', payload);
+      return { success: true, data: res.data?.data, message: res.data?.message };
+    } catch (err: any) {
+      return { success: false, data: { accepted: false, message: '', newOwnerEmail: '' }, error: decisionErrorMessage(err, 'Failed to initiate ownership transfer.') };
+    }
+  },
+
+  async completeOwnershipTransfer(payload: CompleteSuperAdminTransferPayload): Promise<ApiResponse<{ success: boolean; message: string }>> {
+    try {
+      const res = await apiClient.post('/super-admin/account/transfer/complete', payload);
+      return { success: true, data: res.data?.data, message: res.data?.message };
+    } catch (err: any) {
+      return { success: false, data: { success: false, message: '' }, error: decisionErrorMessage(err, 'Failed to complete ownership transfer.') };
+    }
   },
 };

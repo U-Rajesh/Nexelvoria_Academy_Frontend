@@ -102,3 +102,57 @@ export interface SuperAdminDashboardStats {
   averageAttendancePercentage: number | null;
 }
 
+export interface SuperAdminAccountProfile {
+  id: string;
+  publicUserId: string;
+  name: string;
+  email: string;
+  mobile: string;
+  employeeCode: string;
+  role: 'super_admin';
+  adminLevel: 'super_admin';
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface UpdateSuperAdminProfilePayload {
+  name?: string;
+  mobile?: string;
+  employeeCode?: string;
+  currentPassword: string;
+}
+
+export interface ChangeSuperAdminPasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface RequestEmailChangePayload {
+  newEmail: string;
+  currentPassword: string;
+}
+
+export interface VerifyEmailChangePayload {
+  newEmail: string;
+  code: string;
+  currentPassword: string;
+}
+
+export interface InitiateSuperAdminTransferPayload {
+  newOwnerName: string;
+  newOwnerEmail: string;
+  newOwnerMobile: string;
+  newOwnerEmployeeCode?: string;
+  currentPassword: string;
+}
+
+export interface CompleteSuperAdminTransferPayload {
+  newOwnerEmail: string;
+  code: string;
+  newOwnerName: string;
+  newOwnerMobile: string;
+  newOwnerEmployeeCode?: string;
+  newPassword: string;
+}
+

@@ -93,6 +93,10 @@ export const SuperAdminAdminListPage: React.FC = () => {
   const [createEmail, setCreateEmail] = useState('');
   const [createMobile, setCreateMobile] = useState('');
   const [createDepartment, setCreateDepartment] = useState<string>(DEPARTMENTS[0].code);
+  const [institutes, setInstitutes] = useState<Array<{ id: string; code: string; name: string; isActive: boolean }>>([
+    { id: '1', code: 'NXA001', name: 'Nexelvoria Academy', isActive: true },
+  ]);
+  const [createInstituteId, setCreateInstituteId] = useState<string>('1');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Edit Form state
@@ -102,8 +106,15 @@ export const SuperAdminAdminListPage: React.FC = () => {
 
   const loadAdmins = async () => {
     setIsLoading(true);
-    const res = await superAdminService.getAdmins();
-    if (res.success) setAdmins(res.data);
+    const [adminRes, instRes] = await Promise.all([
+      superAdminService.getAdmins(),
+      superAdminService.getInstitutes(),
+    ]);
+    if (adminRes.success) setAdmins(adminRes.data);
+    if (instRes.success && instRes.data && instRes.data.length > 0) {
+      setInstitutes(instRes.data);
+      setCreateInstituteId(instRes.data[0].id);
+    }
     setIsLoading(false);
   };
 
@@ -133,6 +144,7 @@ export const SuperAdminAdminListPage: React.FC = () => {
         email: createEmail.trim(),
         mobile,
         department: createDepartment,
+        instituteId: createInstituteId,
       }
     );
     setIsSubmitting(false);
@@ -534,6 +546,21 @@ export const SuperAdminAdminListPage: React.FC = () => {
                   {DEPARTMENTS.map((d) => (
                     <option key={d.code} value={d.code}>
                       {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="font-semibold text-slate-700 block mb-1">Assigned Institute *</label>
+                <select
+                  value={createInstituteId}
+                  onChange={(e) => setCreateInstituteId(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+                >
+                  {institutes.filter((i) => i.isActive).map((inst) => (
+                    <option key={inst.id} value={inst.id}>
+                      {inst.name} ({inst.code})
                     </option>
                   ))}
                 </select>
